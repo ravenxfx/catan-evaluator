@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: #f5f8f8;
+  --color-ink: #12303a;
+  --color-muted: #48626b;
+  --color-line: #cfdcde;
+  --color-sea: #3b8ba0;
+  --color-seadeep: #17566a;
+  --color-foam: #e2eef0;
+  --color-brick: #a8431f;
+  --color-brickdark: #873416;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  text-wrap: balance;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-seadeep);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-base font-semibold transition-colors;
+  }
+  .btn-primary {
+    @apply bg-brick text-white hover:bg-brickdark;
+  }
+  .btn-secondary {
+    @apply border border-seadeep/40 bg-white text-ink hover:bg-foam;
+  }
+  .link {
+    @apply font-semibold text-seadeep underline decoration-seadeep/40 underline-offset-4 hover:decoration-seadeep;
+  }
 }

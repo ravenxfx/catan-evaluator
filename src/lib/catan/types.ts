@@ -9,6 +9,27 @@ export type Tile = {
 
 export type PlayerCount = 3 | 4;
 
+/** A 2:1 harbor for one resource, or a 3:1 harbor for anything. */
+export type Harbor = Exclude<Resource, "wueste"> | "any";
+
+/** Coastal edges with a harbor, clockwise from the top left. Edge 0 faces east, then clockwise. */
+export const HARBOR_SPOTS: { q: number; r: number; edge: number }[] = [
+  { q: 0, r: -2, edge: 4 },
+  { q: 1, r: -2, edge: 5 },
+  { q: 2, r: -1, edge: 5 },
+  { q: 2, r: 0, edge: 0 },
+  { q: 1, r: 1, edge: 1 },
+  { q: -1, r: 2, edge: 1 },
+  { q: -2, r: 2, edge: 2 },
+  { q: -2, r: 1, edge: 3 },
+  { q: -1, r: -1, edge: 3 },
+];
+
+/** Harbors of the standard frame, in the order of HARBOR_SPOTS. */
+export const STANDARD_HARBORS: Harbor[] = [
+  "any", "getreide", "stein", "any", "schaf", "any", "any", "lehm", "holz",
+];
+
 export const RESOURCE_COUNTS: Record<Resource, number> = {
   holz: 4,
   schaf: 4,
