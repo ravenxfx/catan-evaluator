@@ -2,6 +2,7 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Link from "next/link";
 import LanguageSwitch from "@/components/LanguageSwitch";
 import { Lang, LEGAL_PATHS, PATHS } from "@/lib/i18n";
+import { OWNER_COMPLETE } from "@/lib/owner";
 import { SITE_NAME } from "@/lib/site";
 
 const heading = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading" });
@@ -69,7 +70,7 @@ export default function SiteShell({ lang, children }: { lang: Lang; children: Re
           <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-10 gap-y-4 px-4 py-6 text-sm text-muted">
             <p className="max-w-prose">{t.footer}</p>
             <nav aria-label={t.legal} className="flex gap-5">
-              {(["notice", "privacy"] as const).map((page) => (
+              {(["notice", "privacy"] as const).filter((page) => page !== "notice" || OWNER_COMPLETE).map((page) => (
                 <Link key={page} href={LEGAL_PATHS[page][lang]} className="link">
                   {t[page]}
                 </Link>

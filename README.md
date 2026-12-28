@@ -17,4 +17,4 @@ ones and a checker for your own board. Next.js, no database, all pages are stati
     scripts/find-fairest-boards.ts
     src/lib/i18n.ts             Languages and addresses: English at /, German under /de
     src/views/                  One file per page, with its English and German text
-    src/lib/owner.ts            Name and address for the legal notice, required for the live site
+    src/lib/owner.ts            Name and address; the legal notice appears once all are filled in

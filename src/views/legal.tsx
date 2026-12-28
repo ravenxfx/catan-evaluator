@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Lang, LEGAL_PATHS } from "@/lib/i18n";
-import { OWNER } from "@/lib/owner";
+import { OWNER, OWNER_COMPLETE } from "@/lib/owner";
 import { pageMetadata } from "@/lib/site";
 
 const TEXT = {
@@ -9,8 +10,6 @@ const TEXT = {
     noticeDescription: "Who runs catan-boards.com and how to reach them.",
     privacy: "Privacy policy",
     privacyDescription: "Which data catan-boards.com processes: no cookies, no tracking, only technical data from the host.",
-    fields: { name: "name", street: "street and number", city: "postcode and city", email: "email" },
-    missing: (field: string) => `[Add ${field}]`,
     country: "Germany",
     email: "Email",
   },
@@ -20,8 +19,6 @@ const TEXT = {
     privacy: "Datenschutzerklärung",
     privacyDescription:
       "Welche Daten catan-boards.com verarbeitet: keine Cookies, kein Tracking, nur technische Daten beim Hoster.",
-    fields: { name: "Name", street: "Straße und Hausnummer", city: "PLZ und Ort", email: "E-Mail-Adresse" },
-    missing: (field: string) => `[${field} eintragen]`,
     country: "Deutschland",
     email: "E-Mail",
   },
@@ -36,31 +33,21 @@ export const noticeMetadata = (lang: Lang) =>
 export const privacyMetadata = (lang: Lang) =>
   hidden(pageMetadata(lang, LEGAL_PATHS.privacy, TEXT[lang].privacy, TEXT[lang].privacyDescription));
 
-function Field({ lang, field }: { lang: Lang; field: keyof typeof OWNER }) {
-  const value = OWNER[field].trim();
-  if (value === "") {
-    return <mark className="bg-[#ebc250] px-1">{TEXT[lang].missing(TEXT[lang].fields[field])}</mark>;
-  }
-  if (field !== "email") return value;
-  return (
-    <a href={`mailto:${value}`} className="link">
-      {value}
-    </a>
-  );
-}
-
 function Address({ lang }: { lang: Lang }) {
   return (
     <address className="not-italic">
-      <Field lang={lang} field="name" />
+      {OWNER.name}
       <br />
-      <Field lang={lang} field="street" />
+      {OWNER.street}
       <br />
-      <Field lang={lang} field="city" />
+      {OWNER.city}
       <br />
       {TEXT[lang].country}
       <br />
-      {TEXT[lang].email}: <Field lang={lang} field="email" />
+      {TEXT[lang].email}:{" "}
+      <a href={`mailto:${OWNER.email}`} className="link">
+        {OWNER.email}
+      </a>
     </address>
   );
 }
@@ -75,6 +62,7 @@ function Page({ heading, children }: { heading: string; children: React.ReactNod
 }
 
 export function NoticeView({ lang }: { lang: Lang }) {
+  if (!OWNER_COMPLETE) notFound();
   return (
     <Page heading={TEXT[lang].notice}>
       {lang === "de" ? (
@@ -121,8 +109,12 @@ function GermanPrivacy() {
         Diese Website setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und hat keine Nutzerkonten. Verarbeitet werden
         nur die technischen Daten, ohne die sich keine Website ausliefern lässt.
       </p>
-      <h2>Verantwortlich</h2>
-      <Address lang="de" />
+      {OWNER_COMPLETE ? (
+        <>
+          <h2>Verantwortlich</h2>
+          <Address lang="de" />
+        </>
+      ) : null}
       <h2>Aufruf der Website</h2>
       <p>
         Die Website liegt bei Vercel Inc. in den USA. Wenn du eine Seite aufrufst, verarbeitet Vercel in unserem Auftrag
@@ -144,11 +136,15 @@ function GermanPrivacy() {
       </p>
       <h2>Schriften</h2>
       <p>Die Schriften werden mit der Website ausgeliefert. Eine Verbindung zu Google wird dafür nicht aufgebaut.</p>
-      <h2>Kontakt per E-Mail</h2>
-      <p>
-        Schreibst du uns, verwenden wir deine Angaben nur, um deine Nachricht zu beantworten (Art. 6 Abs. 1 Buchst. f DSGVO).
-        Danach löschen wir sie, sofern keine gesetzlichen Aufbewahrungspflichten bestehen.
-      </p>
+      {OWNER_COMPLETE ? (
+        <>
+          <h2>Kontakt per E-Mail</h2>
+          <p>
+            Schreibst du uns, verwenden wir deine Angaben nur, um deine Nachricht zu beantworten (Art. 6 Abs. 1 Buchst. f DSGVO).
+            Danach löschen wir sie, sofern keine gesetzlichen Aufbewahrungspflichten bestehen.
+          </p>
+        </>
+      ) : null}
       <h2>Deine Rechte</h2>
       <p>
         Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Datenübertragbarkeit.
@@ -156,7 +152,7 @@ function GermanPrivacy() {
       </p>
       <p className="font-semibold">
         Widerspruchsrecht: Du kannst der Verarbeitung auf Grundlage von Art. 6 Abs. 1 Buchst. f DSGVO jederzeit aus Gründen
-        widersprechen, die sich aus deiner besonderen Situation ergeben. Eine E-Mail genügt.
+        widersprechen, die sich aus deiner besonderen Situation ergeben.{OWNER_COMPLETE ? " Eine E-Mail genügt." : null}
       </p>
     </>
   );
@@ -169,8 +165,12 @@ function EnglishPrivacy() {
         This website sets no cookies, uses no analytics or advertising services and has no user accounts. It only processes the
         technical data without which no website can be delivered.
       </p>
-      <h2>Controller</h2>
-      <Address lang="en" />
+      {OWNER_COMPLETE ? (
+        <>
+          <h2>Controller</h2>
+          <Address lang="en" />
+        </>
+      ) : null}
       <h2>Visiting the website</h2>
       <p>
         The website is hosted by Vercel Inc. in the USA. When you open a page, Vercel processes technical data on our behalf,
@@ -192,11 +192,15 @@ function EnglishPrivacy() {
       </p>
       <h2>Fonts</h2>
       <p>The fonts are delivered with the website. No connection to Google is made for them.</p>
-      <h2>Contact by email</h2>
-      <p>
-        If you write to us, we only use your details to answer your message (Art. 6(1)(f) GDPR). We delete them afterwards unless
-        the law requires us to keep them.
-      </p>
+      {OWNER_COMPLETE ? (
+        <>
+          <h2>Contact by email</h2>
+          <p>
+            If you write to us, we only use your details to answer your message (Art. 6(1)(f) GDPR). We delete them afterwards unless
+            the law requires us to keep them.
+          </p>
+        </>
+      ) : null}
       <h2>Your rights</h2>
       <p>
         You have the right to access, rectification, erasure, restriction of processing and data portability. You can also
@@ -204,7 +208,7 @@ function EnglishPrivacy() {
       </p>
       <p className="font-semibold">
         Right to object: you can object at any time to processing based on Art. 6(1)(f) GDPR, on grounds relating to your
-        particular situation. An email is enough.
+        particular situation.{OWNER_COMPLETE ? " An email is enough." : null}
       </p>
     </>
   );

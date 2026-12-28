@@ -1,5 +1,5 @@
 // Shown publicly in the legal notice and the privacy policy.
-// Fill in all four. The live site does not build while one of them is empty.
+// While any of the four is empty, the legal notice is hidden and the privacy policy leaves out the contact details.
 export const OWNER = {
   name: "",
   street: "", // street and number, no post office box
@@ -7,5 +7,4 @@ export const OWNER = {
   email: "",
 };
 
-export const missingOwnerFields = () =>
-  (Object.keys(OWNER) as (keyof typeof OWNER)[]).filter((k) => OWNER[k].trim() === "");
+export const OWNER_COMPLETE = Object.values(OWNER).every((v) => v.trim() !== "");
