@@ -1,6 +1,6 @@
 // Works out the fairest boards and writes src/data/fairest-boards.json.
-// Run with: npm run boards   (about two minutes, same result every time)
-import { writeFileSync } from "node:fs";
+// Run with: npm run boards   (about two minutes, starting from the boards already in the file)
+import { readFileSync, writeFileSync } from "node:fs";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { seeded } from "../src/lib/catan/random.ts";
 import { fairnessScore, findFairBoard, makeDefaultTiles, randomizeBoard, setupTest } from "../src/lib/catan/scoring.ts";
@@ -20,7 +20,19 @@ type Found = { tiles: Tile[]; gap: number };
 type Job = { players: PlayerCount; seed: number };
 type Result = { players: PlayerCount; found: Found[]; tested: number; random: { gap: number; lopsided: number; score: number }[] };
 
+const FILE = new URL("../src/data/fairest-boards.json", import.meta.url);
+
 const empty = makeDefaultTiles();
+
+/** Boards from the last run, measured again, so that a new run never loses a better board. */
+function knownBoards(players: PlayerCount): Found[] {
+  const data = JSON.parse(readFileSync(FILE, "utf8"));
+  const list = data.lists.find((l: { players: number }) => l.players === players);
+  return (list.boards as { tiles: [Tile["res"], Tile["num"]][] }[])
+    .map((b) => empty.map((t, i) => ({ ...t, res: b.tiles[i][0], num: b.tiles[i][1] })))
+    .filter((tiles) => fairnessScore(tiles, STANDARD_HARBORS, players).score! >= MIN_SCORE)
+    .map((tiles) => ({ tiles, gap: setupTest(tiles, STANDARD_HARBORS, players).averageGap }));
+}
 
 function search({ players, seed }: Job): Result {
   const rng = seeded(seed);
@@ -94,7 +106,8 @@ async function main() {
 
   const lists = ([4, 3] as PlayerCount[]).map((players) => {
     const mine = results.filter((r) => r.players === players);
-    const all = mine.flatMap((r) => r.found).sort((a, b) => a.gap - b.gap);
+    const known = knownBoards(players);
+    const all = [...known, ...mine.flatMap((r) => r.found)].sort((a, b) => a.gap - b.gap);
     const picked: Found[] = [];
     for (const f of all) {
       if (picked.length === LISTED) break;
@@ -103,7 +116,7 @@ async function main() {
     const random = mine.flatMap((r) => r.random);
     return {
       players,
-      tested: mine.reduce((sum, r) => sum + r.tested, 0),
+      tested: mine.reduce((sum, r) => sum + r.tested, known.length),
       random: {
         boards: random.length,
         score: Math.round(mean(random.map((r) => r.score))),
@@ -122,8 +135,7 @@ async function main() {
     };
   });
 
-  const file = new URL("../src/data/fairest-boards.json", import.meta.url);
-  writeFileSync(file, JSON.stringify({ minScore: MIN_SCORE, lists }) + "\n");
+  writeFileSync(FILE, JSON.stringify({ minScore: MIN_SCORE, lists }) + "\n");
   for (const l of lists) {
     console.log(`${l.players} players, ${l.tested} boards tested, random:`, l.random);
     for (const b of l.boards) console.log(" ", b.score, b.averageGap, b.lopsided);

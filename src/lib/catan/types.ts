@@ -25,9 +25,9 @@ export const HARBOR_SPOTS: { q: number; r: number; edge: number }[] = [
   { q: -1, r: -1, edge: 3 },
 ];
 
-/** Harbors of the standard frame, in the order of HARBOR_SPOTS. */
+/** Harbors as printed on the frame, in the order of HARBOR_SPOTS. Read off a photo of the game. */
 export const STANDARD_HARBORS: Harbor[] = [
-  "any", "getreide", "stein", "any", "schaf", "any", "any", "lehm", "holz",
+  "any", "getreide", "stein", "any", "lehm", "any", "any", "schaf", "holz",
 ];
 
 export const RESOURCE_COUNTS: Record<Resource, number> = {

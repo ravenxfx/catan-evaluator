@@ -13,7 +13,7 @@ const TEXT = {
     title: "The fairest Catan boards for 3 and 4 players",
     description: `The ${n4} fairest Catan boards for 4 players and ${n3} for 3 players, ranked by how equal the players start. With layout, numbers and harbors.`,
     heading: "The fairest Catan boards",
-    intro: `These boards give all players the most equal start we could find. Each scores at least ${MIN_SCORE} of 100 for fairness, has no 6 or 8 next to another, and uses the standard harbor frame of the base game.`,
+    intro: `These boards give all players the most equal start we could find. Each scores at least ${MIN_SCORE} of 100 for fairness, has no 6 or 8 next to another, and uses the harbors printed on the frame of the base game.`,
     order:
       "They are ranked by the average gap in pips between the best and the worst placed player after setup, when everyone takes one of their three best free corners. Smaller is fairer.",
     toMethod: "How it works",
@@ -24,7 +24,7 @@ const TEXT = {
     title: "Die fairsten Catan-Bretter für 3 und 4 Spieler",
     description: `Die ${n4} fairsten Catan-Bretter für 4 Spieler und die ${n3} fairsten für 3, sortiert danach, wie gleich alle starten. Mit Aufbau, Zahlen und Häfen.`,
     heading: "Die fairsten Catan-Bretter",
-    intro: `Auf diesen Brettern starten alle so gleich, wie wir es finden konnten. Jedes hat mindestens ${MIN_SCORE} von 100 Fairness-Punkten, keine 6 oder 8 liegt neben einer anderen, und die Häfen liegen wie im Standardrahmen des Basisspiels.`,
+    intro: `Auf diesen Brettern starten alle so gleich, wie wir es finden konnten. Jedes hat mindestens ${MIN_SCORE} von 100 Fairness-Punkten, keine 6 oder 8 liegt neben einer anderen, und die Häfen liegen wie auf dem Rahmen des Basisspiels.`,
     order:
       "Sortiert sind sie nach dem durchschnittlichen Abstand in Augen zwischen dem besten und dem schwächsten Spieler, wenn jeder eine seiner drei besten freien Kreuzungen nimmt. Kleiner ist fairer.",
     toMethod: "So messen wir das",
