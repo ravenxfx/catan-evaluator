@@ -1,7 +1,7 @@
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import Link from "next/link";
 import LanguageSwitch from "@/components/LanguageSwitch";
-import { Lang, PATHS } from "@/lib/i18n";
+import { Lang, LEGAL_PATHS, PATHS } from "@/lib/i18n";
 import { SITE_NAME } from "@/lib/site";
 
 const heading = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading" });
@@ -14,6 +14,9 @@ const TEXT = {
     generator: "Generator",
     check: "Checker",
     method: "Method",
+    legal: "Legal",
+    notice: "Legal notice",
+    privacy: "Privacy",
     footer:
       "An independent fan project for the base game with 3 or 4 players. Not affiliated with or endorsed by CATAN GmbH. CATAN is a trademark of its owner.",
   },
@@ -23,6 +26,9 @@ const TEXT = {
     generator: "Generator",
     check: "Brett prüfen",
     method: "Methode",
+    legal: "Rechtliches",
+    notice: "Impressum",
+    privacy: "Datenschutz",
     footer:
       "Unabhängiges Fanprojekt zum Basisspiel für 3 oder 4 Spieler, ohne Verbindung zur CATAN GmbH. CATAN ist eine Marke ihres Inhabers.",
   },
@@ -60,7 +66,16 @@ export default function SiteShell({ lang, children }: { lang: Lang; children: Re
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:py-12">{children}</main>
 
         <footer className="border-t border-line bg-white">
-          <div className="mx-auto max-w-6xl px-4 py-6 text-sm text-muted">{t.footer}</div>
+          <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-10 gap-y-4 px-4 py-6 text-sm text-muted">
+            <p className="max-w-prose">{t.footer}</p>
+            <nav aria-label={t.legal} className="flex gap-5">
+              {(["notice", "privacy"] as const).map((page) => (
+                <Link key={page} href={LEGAL_PATHS[page][lang]} className="link">
+                  {t[page]}
+                </Link>
+              ))}
+            </nav>
+          </div>
         </footer>
       </body>
     </html>
