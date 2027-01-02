@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SAMPLED_SETUPS } from "@/lib/catan/scoring";
 import { formats, FOUR_PLAYERS, MIN_SCORE, THREE_PLAYERS } from "@/lib/fairest";
 import { Lang, PATHS } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/site";
@@ -94,7 +95,8 @@ function English() {
       <p>
         Many boards reach a score of {MIN_SCORE} or more, so we put those through a harder test. Real players do not always
         take the very best corner. We therefore play every setup in which each player takes one of their three best free
-        corners: 6,561 setups for 4 players and 729 for 3. The board with the smallest average gap in pips between the best
+        corners: 6,561 setups for 4 players and 729 for 3. With 5 or 6 players there are too many, so we play the same{" "}
+        {count(SAMPLED_SETUPS)} of them on every board. The board with the smallest average gap in pips between the best
         and the worst placed player wins.
       </p>
       <p>
@@ -114,7 +116,20 @@ function English() {
       </p>
 
       <h2>Which version of Catan is this for?</h2>
-      <p>The base game with 19 tiles for 3 or 4 players. Expansions and the 5 to 6 player extension are not covered.</p>
+      <p>
+        The base game, the extension for 5 and 6 players, and the expansions Seafarers, Cities &amp; Knights, Traders &amp;
+        Barbarians and Explorers &amp; Pirates. The layouts follow the 2025 rulebooks. Older editions can differ in a few places.
+      </p>
+
+      <h2>What is different in the expansions?</h2>
+      <ul className="list-disc space-y-2 pl-5">
+        <li>If the second placement is a city, its tiles count double.</li>
+        <li>In Seafarers only the corners where the scenario lets you start count.</li>
+        <li>A gold field counts like a resource of its own and never gets a 6 or 8.</li>
+        <li>Fish count half as much as a resource card.</li>
+        <li>Tiles that are face down at the start are left out.</li>
+      </ul>
+      <p>Commodities, ships, knights and special victory points are not part of the score.</p>
     </>
   );
 }
@@ -155,7 +170,8 @@ function German() {
       <p>
         Viele Bretter erreichen {MIN_SCORE} Punkte oder mehr. Sie müssen deshalb durch einen strengeren Test, denn am Tisch
         nimmt nicht jeder immer die allerbeste Kreuzung. Wir spielen alle Startaufstellungen durch, bei denen jeder eine seiner
-        drei besten freien Kreuzungen nimmt: 6.561 bei 4 Spielern und 729 bei 3. Vorn liegt das Brett, auf dem der beste und
+        drei besten freien Kreuzungen nimmt: 6.561 bei 4 Spielern und 729 bei 3. Bei 5 und 6 Spielern sind es zu viele, dort
+        spielen wir auf jedem Brett dieselben {count(SAMPLED_SETUPS)} durch. Vorn liegt das Brett, auf dem der beste und
         der schwächste Spieler im Schnitt die wenigsten Augen auseinanderliegen.
       </p>
       <p>
@@ -177,9 +193,20 @@ function German() {
 
       <h2>Für welche Catan-Version gilt das?</h2>
       <p>
-        Für das Basisspiel mit 19 Feldern und 3 oder 4 Spielern. Erweiterungen und die Ergänzung für 5 und 6 Spieler sind nicht
-        berücksichtigt.
+        Für das Basisspiel, die Ergänzung für 5 und 6 Spieler und die Erweiterungen Seefahrer, Städte &amp; Ritter, Händler &amp;
+        Barbaren und Entdecker &amp; Piraten. Der Aufbau folgt den Anleitungen von 2025. Ältere Ausgaben können an einzelnen
+        Stellen abweichen.
       </p>
+
+      <h2>Was ist bei den Erweiterungen anders?</h2>
+      <ul className="list-disc space-y-2 pl-5">
+        <li>Setzt jeder als Zweites eine Stadt, zählen ihre Felder doppelt.</li>
+        <li>Bei Seefahrer zählen nur die Kreuzungen, auf denen ihr im Szenario starten dürft.</li>
+        <li>Ein Goldfeld zählt wie ein eigener Rohstoff und bekommt nie eine 6 oder 8.</li>
+        <li>Fische zählen halb so viel wie eine Rohstoffkarte.</li>
+        <li>Felder, die zu Beginn verdeckt liegen, bleiben außen vor.</li>
+      </ul>
+      <p>Handelswaren, Schiffe, Ritter und besondere Siegpunkte gehen nicht in die Wertung ein.</p>
     </>
   );
 }

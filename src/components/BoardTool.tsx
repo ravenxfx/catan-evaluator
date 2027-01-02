@@ -3,34 +3,30 @@
 import React from "react";
 import BoardSvg, { ResourceGlyph } from "@/components/BoardSvg";
 import ScoreCard from "@/components/ScoreCard";
-import { harborName, RESOURCE_COLORS, RESOURCE_NAMES, tileName } from "@/lib/catan/board";
-import type { Lang } from "@/lib/i18n";
-import { isRed } from "@/lib/catan/pips";
+import { harborName, piecesLeft, RESOURCE_COLORS, RESOURCE_NAMES, tileName } from "@/lib/catan/board";
+import { FamilyId, isBarren, layoutFor, newWorld, ScenarioId, SCENARIOS } from "@/lib/catan/layouts";
+import { isRed, numberLabel } from "@/lib/catan/pips";
+import { FAMILY_NAMES, scenarioName, scenarioNote } from "@/lib/catan/scenarios";
 import {
   bestStartSpots,
+  emptyTiles,
   fairnessScore,
   findFairBoard,
-  makeDefaultTiles,
   randomizeBoard,
   shuffleHarbors,
 } from "@/lib/catan/scoring";
-import {
-  Harbor,
-  NUMBER_COUNTS,
-  NUMBER_LIST,
-  PlayerCount,
-  Resource,
-  RESOURCE_COUNTS,
-  STANDARD_HARBORS,
-  Tile,
-} from "@/lib/catan/types";
+import type { Harbor, PlayerCount, Terrain, Tile } from "@/lib/catan/types";
+import type { Lang } from "@/lib/i18n";
 
-const RESOURCES = Object.keys(RESOURCE_COUNTS) as Resource[];
 const HARBOR_TYPES: Harbor[] = ["any", "holz", "lehm", "schaf", "getreide", "stein"];
+const PLAYER_COUNTS: PlayerCount[] = [3, 4, 5, 6];
 
 const TEXT = {
   en: {
     players: "Players",
+    game: "Game",
+    scenario: "Scenario",
+    city: "Squares are cities, circles are settlements.",
     harbors: "Harbors",
     standard: "Standard",
     shuffled: "Shuffled",
@@ -50,6 +46,9 @@ const TEXT = {
   },
   de: {
     players: "Spieler",
+    game: "Spiel",
+    scenario: "Szenario",
+    city: "Quadrate sind Städte, Kreise sind Siedlungen.",
     harbors: "Häfen",
     standard: "Standard",
     shuffled: "Gemischt",
@@ -102,54 +101,92 @@ function Choice<T extends string | number>({
   );
 }
 
+export type StartBoard = { scenario: ScenarioId; players: PlayerCount; tiles: Tile[]; harbors: Harbor[] };
+
 export default function BoardTool({
   lang,
   mode,
+  scenarios,
   initial,
 }: {
   lang: Lang;
   mode: "generate" | "check";
-  initial?: { tiles: Tile[]; harbors: Harbor[]; players?: PlayerCount };
+  /** What can be chosen, the first one is shown first. */
+  scenarios: ScenarioId[];
+  initial?: StartBoard;
 }) {
   const t = TEXT[lang];
-  const [tiles, setTiles] = React.useState<Tile[]>(() => initial?.tiles ?? makeDefaultTiles());
-  const [harbors, setHarbors] = React.useState<Harbor[]>(initial?.harbors ?? STANDARD_HARBORS);
-  const [players, setPlayers] = React.useState<PlayerCount>(initial?.players ?? 4);
+  const checking = mode === "check";
+  const [board, setBoard] = React.useState(() => {
+    const scenario = initial?.scenario ?? scenarios[0];
+    const players = initial?.players ?? 4;
+    const layout = layoutFor(scenario, players);
+    return {
+      scenario,
+      players,
+      layout,
+      tiles: initial?.tiles ?? emptyTiles(layout),
+      harbors: initial?.harbors ?? layout.harbors,
+    };
+  });
+  const { scenario, players, layout, tiles, harbors } = board;
   const [mixHarbors, setMixHarbors] = React.useState(false);
-  const [showSpots, setShowSpots] = React.useState(mode === "generate");
-  const [brush, setBrush] = React.useState<Resource | "erase">("holz");
+  const [showSpots, setShowSpots] = React.useState(!checking);
+  const [brush, setBrush] = React.useState<Terrain | "erase">("holz");
   const [selected, setSelected] = React.useState<number | null>(null);
   const [selectedHarbor, setSelectedHarbor] = React.useState<number | null>(null);
 
-  const fairness = React.useMemo(() => fairnessScore(tiles, harbors, players), [tiles, harbors, players]);
-  const spots = React.useMemo(() => bestStartSpots(tiles, harbors, players), [tiles, harbors, players]);
+  const fairness = React.useMemo(() => fairnessScore(layout, tiles, harbors, players), [layout, tiles, harbors, players]);
+  const spots = React.useMemo(() => bestStartSpots(layout, tiles, harbors, players), [layout, tiles, harbors, players]);
+  const left = React.useMemo(() => piecesLeft(layout, tiles), [layout, tiles]);
 
-  const resLeft = { ...RESOURCE_COUNTS };
-  const numLeft = { ...NUMBER_COUNTS };
-  for (const x of tiles) {
-    if (x.res) resLeft[x.res]--;
-    if (x.num !== null) numLeft[x.num]--;
-  }
-
-  const checking = mode === "check";
+  const cell = selected === null ? null : layout.cells[selected];
   const tile = selected === null ? null : tiles[selected];
+  const discs = cell?.area === 3 ? left.fish : left.numbers;
+  const note = scenarioNote(scenario, lang);
+  const families = [...new Set(scenarios.map((id) => SCENARIOS[id].family))] as FamilyId[];
+
+  const setTiles = (next: Tile[]) => setBoard({ ...board, tiles: next });
+  const setHarbors = (next: Harbor[]) => setBoard({ ...board, harbors: next });
 
   function clearSelection() {
     setSelected(null);
     setSelectedHarbor(null);
   }
 
-  function generate(fair: boolean) {
-    const nextHarbors = checking ? harbors : mixHarbors ? shuffleHarbors(STANDARD_HARBORS) : STANDARD_HARBORS;
-    setHarbors(nextHarbors);
-    setTiles(fair ? findFairBoard(tiles, nextHarbors, players) : randomizeBoard(tiles));
+  /** A new board for the given game, in the checker with the harbors already entered. */
+  function generate(fair: boolean, nextScenario = scenario, nextPlayers = players) {
+    const next = nextScenario === "new-world" ? newWorld(nextPlayers) : layoutFor(nextScenario, nextPlayers);
+    const nextHarbors =
+      checking && next === layout
+        ? harbors
+        : next.harborsRandom || (mixHarbors && !checking)
+          ? shuffleHarbors(next.harbors)
+          : next.harbors;
+    setBoard({
+      scenario: nextScenario,
+      players: nextPlayers,
+      layout: next,
+      harbors: nextHarbors,
+      tiles: fair ? findFairBoard(next, nextHarbors, nextPlayers) : randomizeBoard(next),
+    });
     clearSelection();
   }
 
-  function clearBoard() {
-    setTiles(makeDefaultTiles());
-    setHarbors(STANDARD_HARBORS);
+  function clearBoard(nextScenario = scenario, nextPlayers = players) {
+    const next = layoutFor(nextScenario, nextPlayers);
+    setBoard({ scenario: nextScenario, players: nextPlayers, layout: next, tiles: emptyTiles(next), harbors: next.harbors });
     clearSelection();
+  }
+
+  /** Another game or number of players. The board stays if it fits both. */
+  function choose(nextScenario: ScenarioId, nextPlayers: PlayerCount) {
+    if (nextScenario === scenario && layoutFor(scenario, nextPlayers) === layoutFor(scenario, players)) {
+      setBoard({ ...board, players: nextPlayers });
+    } else if (checking) {
+      clearBoard(nextScenario, nextPlayers);
+      setBrush("holz");
+    } else generate(true, nextScenario, nextPlayers);
   }
 
   function change(index: number, patch: Partial<Tile>) {
@@ -159,13 +196,14 @@ export default function BoardTool({
   function paint(index: number) {
     setSelected(index);
     setSelectedHarbor(null);
-    if (brush === "erase") change(index, { res: null, num: null });
-    else if (tiles[index].res !== brush && resLeft[brush] > 0) {
-      change(index, brush === "wueste" ? { res: brush, num: null } : { res: brush });
+    const { res, num } = layout.cells[index];
+    if (brush === "erase") change(index, { res, num });
+    else if (res === null && tiles[index].res !== brush && (left.terrain.get(brush) ?? 0) > 0) {
+      change(index, isBarren(brush) ? { res: brush, num } : { res: brush });
     }
   }
 
-  /** Swaps with a harbor of the wanted type, so the set of nine always stays complete. */
+  /** Swaps with a harbor of the wanted type, so the set always stays complete. */
   function setHarbor(spot: number, type: Harbor) {
     if (harbors[spot] === type) return;
     const other = harbors.indexOf(type);
@@ -177,16 +215,41 @@ export default function BoardTool({
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-8">
       <div className="space-y-4 lg:col-start-2 lg:row-start-1">
+        {scenarios.length > 1 ? (
+          <label className="flex items-center justify-between gap-3 font-semibold">
+            {checking ? t.game : t.scenario}
+            <select
+              className="min-w-0 rounded-lg border border-seadeep/40 bg-white px-3 py-2 font-semibold"
+              value={scenario}
+              onChange={(e) => choose(e.target.value as ScenarioId, players)}
+            >
+              {families.map((family) => {
+                const options = scenarios
+                  .filter((id) => SCENARIOS[id].family === family)
+                  .map((id) => (
+                    <option key={id} value={id}>
+                      {scenarioName(id, lang, players)}
+                    </option>
+                  ));
+                return families.length > 1 && options.length > 1 ? (
+                  <optgroup key={family} label={FAMILY_NAMES[lang][family]}>
+                    {options}
+                  </optgroup>
+                ) : (
+                  options
+                );
+              })}
+            </select>
+          </label>
+        ) : null}
         <Choice
           label={t.players}
-          options={[
-            { value: 3, text: "3" },
-            { value: 4, text: "4" },
-          ]}
+          options={PLAYER_COUNTS.map((n) => ({ value: n, text: String(n) }))}
           value={players}
-          onChange={setPlayers}
+          onChange={(n) => choose(scenario, n)}
         />
-        {checking ? null : (
+        {note ? <p className="text-sm text-muted">{note}</p> : null}
+        {checking || layout.harborsRandom || layout.harbors.length === 0 ? null : (
           <Choice
             label={t.harbors}
             options={[
@@ -196,7 +259,7 @@ export default function BoardTool({
             value={mixHarbors ? "mixed" : "fixed"}
             onChange={(v) => {
               setMixHarbors(v === "mixed");
-              setHarbors(v === "mixed" ? shuffleHarbors(STANDARD_HARBORS) : STANDARD_HARBORS);
+              setHarbors(v === "mixed" ? shuffleHarbors(layout.harbors) : layout.harbors);
             }}
           />
         )}
@@ -213,7 +276,7 @@ export default function BoardTool({
         {checking ? (
           <div className="space-y-3">
             <div className="grid grid-cols-4 gap-2" role="group" aria-label={t.place}>
-              {RESOURCES.map((r) => (
+              {[...left.terrain].map(([r, count]) => (
                 <button
                   key={r}
                   type="button"
@@ -221,14 +284,14 @@ export default function BoardTool({
                   onClick={() => setBrush(r)}
                   className={`flex flex-col items-center rounded-lg px-1 py-1.5 text-sm font-semibold ${
                     brush === r ? "ring-3 ring-ink ring-offset-2 ring-offset-paper" : ""
-                  } ${resLeft[r] === 0 ? "opacity-55" : ""}`}
+                  } ${count === 0 ? "opacity-55" : ""}`}
                   style={{ background: RESOURCE_COLORS[r].fill }}
                 >
                   <svg viewBox="-15 -14 30 28" className="h-7 w-8" aria-hidden>
                     <ResourceGlyph res={r} />
                   </svg>
                   {RESOURCE_NAMES[lang][r]}
-                  <span className="text-xs font-medium">{t.left(resLeft[r])}</span>
+                  <span className="text-xs font-medium">{t.left(count)}</span>
                 </button>
               ))}
               <button
@@ -246,7 +309,7 @@ export default function BoardTool({
               <button type="button" className="btn btn-secondary flex-1" onClick={() => generate(false)}>
                 {t.fill}
               </button>
-              <button type="button" className="btn btn-secondary flex-1" onClick={clearBoard}>
+              <button type="button" className="btn btn-secondary flex-1" onClick={() => clearBoard()}>
                 {t.clear}
               </button>
             </div>
@@ -267,6 +330,7 @@ export default function BoardTool({
         <div className="rounded-2xl bg-sea p-1 sm:p-4">
           <BoardSvg
             lang={lang}
+            layout={layout}
             tiles={tiles}
             harbors={harbors}
             spots={showSpots ? spots : []}
@@ -284,6 +348,7 @@ export default function BoardTool({
             }
           />
         </div>
+        {showSpots && layout.city ? <p className="mt-2 text-sm text-muted">{t.city}</p> : null}
 
         {checking ? (
           <div className="mt-3 min-h-28 rounded-xl border border-line bg-white p-4">
@@ -292,7 +357,7 @@ export default function BoardTool({
                 <p className="font-semibold">{t.harborType}</p>
                 <p className="text-sm text-muted">{t.harborHint}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {HARBOR_TYPES.map((type) => (
+                  {HARBOR_TYPES.filter((type) => layout.harbors.includes(type)).map((type) => (
                     <button
                       key={type}
                       type="button"
@@ -307,18 +372,18 @@ export default function BoardTool({
                   ))}
                 </div>
               </>
-            ) : tile?.res && tile.res !== "wueste" ? (
+            ) : tile?.res && cell?.num === null && !isBarren(tile.res) ? (
               <>
                 <p className="font-semibold">{t.numberFor(tileName(tile, lang))}</p>
                 <div className="mt-2 flex flex-wrap gap-2">
-                  {NUMBER_LIST.map((n) => {
+                  {[...discs].sort(([a], [b]) => (a % 200) - (b % 200)).map(([n, count]) => {
                     const current = tile.num === n;
                     return (
                       <button
                         key={n}
                         type="button"
                         aria-pressed={current}
-                        disabled={!current && numLeft[n] <= 0}
+                        disabled={!current && count <= 0}
                         onClick={() => change(selected!, { num: current ? null : n })}
                         className={`size-11 rounded-full border font-bold tabular-nums disabled:opacity-35 ${
                           current
@@ -326,7 +391,7 @@ export default function BoardTool({
                             : `border-line bg-[#fbf4e2] ${isRed(n) ? "text-[#b3261e]" : ""}`
                         }`}
                       >
-                        {n}
+                        {numberLabel(n)}
                       </button>
                     );
                   })}
