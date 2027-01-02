@@ -19,7 +19,7 @@ export function GET() {
     "",
     `- [Fairest boards](${SITE_URL}${PATHS.ranking.en}): the full ranking`,
     `- [How it works](${SITE_URL}${PATHS.method.en}): what makes a board fair and how it is measured`,
-    `- [Generator](${SITE_URL}${PATHS.generator.en}): makes new fair boards`,
+    `- [Generator](${SITE_URL}${PATHS.generator.en}): makes new balanced or purely random boards`,
     `- [Checker](${SITE_URL}${PATHS.check.en}): scores a board you enter`,
     `- [boards.json](${SITE_URL}/boards.json): all listed boards as data`,
     "",
@@ -27,7 +27,7 @@ export function GET() {
     "",
     `- [Die fairsten Catan-Bretter](${SITE_URL}${PATHS.ranking.de}): die Rangliste`,
     `- [Methode](${SITE_URL}${PATHS.method.de}): wann ein Brett fair ist und wie wir das messen`,
-    `- [Generator](${SITE_URL}${PATHS.generator.de}): erzeugt neue faire Bretter`,
+    `- [Generator](${SITE_URL}${PATHS.generator.de}): erzeugt neue ausgewogene oder rein zufällige Bretter`,
     `- [Brett prüfen](${SITE_URL}${PATHS.check.de}): bewertet ein eingegebenes Brett`,
     ...FAIR_LISTS.flatMap((l) => [
       "",

@@ -10,9 +10,9 @@ import { pageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const TEXT = {
   en: {
-    title: "Catan Boards: the fairest boards, worked out",
+    title: "Catan board generator and the fairest Catan boards",
     description:
-      "The fairest Catan boards for 3 and 4 players, ready to lay out. Plus a generator for new fair boards and a checker that scores your own.",
+      "Generate a balanced or random Catan board with one click, or take one of the fairest boards for 3 and 4 players. Plus a checker that scores your own.",
     heading: "Catan boards where every seat can win",
     intro:
       "On a random board, one player often starts ahead. We tested thousands of boards and kept the ones that give all players the most equal start.",
@@ -28,14 +28,18 @@ const TEXT = {
     pips: "pips",
     toMethod: "How we measure this",
     more: "More fair boards for 4 players",
+    generator: "Catan board generator: fair or random",
+    generatorText:
+      "Want a new board every game? The generator makes a balanced board for 3 or 4 players with one click. It also does purely random boards, so you can see how uneven those often are.",
+    openGenerator: "Open the generator",
     own: "Already laid out a board?",
     ownText: "Copy it into the checker. You get a fairness score, see what is uneven, and find the best starting spots.",
     toCheck: "Check your board",
   },
   de: {
-    title: "Catan Boards: die fairsten Catan-Bretter, ausgerechnet",
+    title: "Catan-Generator und die fairsten Catan-Bretter",
     description:
-      "Die fairsten Catan-Bretter für 3 und 4 Spieler, fertig zum Aufbauen. Dazu ein Generator für neue faire Spielpläne und eine Prüfung für dein eigenes Brett.",
+      "Ausgewogene oder zufällige Catan-Spielpläne mit einem Klick, dazu die fairsten Bretter für 3 und 4 Spieler und eine Prüfung für dein eigenes.",
     heading: "Catan-Bretter, auf denen jeder gewinnen kann",
     intro:
       "Auf einem zufälligen Brett startet oft jemand mit Vorsprung. Wir haben Tausende Bretter getestet und die behalten, auf denen alle möglichst gleich gut starten.",
@@ -51,6 +55,10 @@ const TEXT = {
     pips: "Augen",
     toMethod: "So messen wir das",
     more: "Weitere faire Bretter für 4 Spieler",
+    generator: "Catan-Generator: fair oder zufällig",
+    generatorText:
+      "Du willst jede Runde ein neues Brett? Der Generator erzeugt mit einem Klick einen ausgewogenen Spielplan für 3 oder 4 Spieler. Rein zufällige Bretter kann er auch. Daran siehst du, wie ungleich die oft sind.",
+    openGenerator: "Zum Generator",
     own: "Dein Brett liegt schon auf dem Tisch?",
     ownText: "Trag es ein. Du siehst, wie fair es ist, was unausgewogen ist und wo die besten Startplätze liegen.",
     toCheck: "Brett prüfen",
@@ -147,6 +155,14 @@ export default function HomeView({ lang }: { lang: Lang }) {
             <BoardCard key={b.rank} lang={lang} board={b} />
           ))}
         </div>
+      </section>
+
+      <section className="mt-16">
+        <h2 className="text-3xl font-bold">{t.generator}</h2>
+        <p className="mt-2 max-w-prose text-muted">{t.generatorText}</p>
+        <Link href={PATHS.generator[lang]} className="btn btn-secondary mt-4">
+          {t.openGenerator}
+        </Link>
       </section>
 
       <section className="mt-16 rounded-2xl bg-foam p-6 sm:p-8">
