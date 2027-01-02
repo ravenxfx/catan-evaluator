@@ -1,26 +1,16 @@
+import { TWO_AND_TWELVE } from "./types.ts";
+
+const PIPS: Record<number, number> = {
+  2: 1, 3: 2, 4: 3, 5: 4, 6: 5, 8: 5, 9: 4, 10: 3, 11: 2, 12: 1,
+  [TWO_AND_TWELVE]: 2,
+};
+
 export function pipValue(num: number | null): number {
-  if (num == null) return 0;
-  switch (num) {
-    case 6:
-    case 8:
-      return 5;
-    case 5:
-    case 9:
-      return 4;
-    case 4:
-    case 10:
-      return 3;
-    case 3:
-    case 11:
-      return 2;
-    case 2:
-    case 12:
-      return 1;
-    default:
-      return 0;
-  }
+  return num === null ? 0 : (PIPS[num] ?? 0);
 }
 
 export function isRed(num: number | null): boolean {
   return num === 6 || num === 8;
 }
+
+export const numberLabel = (num: number) => (num === TWO_AND_TWELVE ? "2/12" : String(num));

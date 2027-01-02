@@ -3,16 +3,16 @@ import BoardCard from "@/components/BoardCard";
 import BoardSvg from "@/components/BoardSvg";
 import JsonLd from "@/components/JsonLd";
 import { describeBoard } from "@/lib/catan/board";
-import { STANDARD_HARBORS } from "@/lib/catan/types";
 import { formats, FOUR_PLAYERS, pathsOf } from "@/lib/fairest";
 import { Lang, PATHS } from "@/lib/i18n";
 import { pageMetadata, SITE_NAME, SITE_URL } from "@/lib/site";
+import { GENERATOR_IDS, generatorName, generatorPath } from "@/views/tools";
 
 const TEXT = {
   en: {
     title: "Catan board generator and the fairest Catan boards",
     description:
-      "Generate a balanced or random Catan board with one click, or take one of the fairest boards for 3 and 4 players. Plus a checker that scores your own.",
+      "Generate a balanced or random Catan board with one click, or take one of the fairest boards for 3 to 6 players. With all expansions and a checker for your own board.",
     heading: "Catan boards where every seat can win",
     intro:
       "On a random board, one player often starts ahead. We tested thousands of boards and kept the ones that give all players the most equal start.",
@@ -30,8 +30,9 @@ const TEXT = {
     more: "More fair boards for 4 players",
     generator: "Catan board generator: fair or random",
     generatorText:
-      "Want a new board every game? The generator makes a balanced board for 3 or 4 players with one click. It also does purely random boards, so you can see how uneven those often are.",
+      "Want a new board every game? The generator makes a balanced board for 3 to 6 players with one click. It also does purely random boards, so you can see how uneven those often are.",
     openGenerator: "Open the generator",
+    expansions: "It also works with the expansions:",
     own: "Already laid out a board?",
     ownText: "Copy it into the checker. You get a fairness score, see what is uneven, and find the best starting spots.",
     toCheck: "Check your board",
@@ -39,7 +40,7 @@ const TEXT = {
   de: {
     title: "Catan-Generator und die fairsten Catan-Bretter",
     description:
-      "Ausgewogene oder zufällige Catan-Spielpläne mit einem Klick, dazu die fairsten Bretter für 3 und 4 Spieler und eine Prüfung für dein eigenes.",
+      "Ausgewogene oder zufällige Catan-Spielpläne mit einem Klick, dazu die fairsten Bretter für 3 bis 6 Spieler. Mit allen Erweiterungen und einer Prüfung für dein Brett.",
     heading: "Catan-Bretter, auf denen jeder gewinnen kann",
     intro:
       "Auf einem zufälligen Brett startet oft jemand mit Vorsprung. Wir haben Tausende Bretter getestet und die behalten, auf denen alle möglichst gleich gut starten.",
@@ -57,8 +58,9 @@ const TEXT = {
     more: "Weitere faire Bretter für 4 Spieler",
     generator: "Catan-Generator: fair oder zufällig",
     generatorText:
-      "Du willst jede Runde ein neues Brett? Der Generator erzeugt mit einem Klick einen ausgewogenen Spielplan für 3 oder 4 Spieler. Rein zufällige Bretter kann er auch. Daran siehst du, wie ungleich die oft sind.",
+      "Du willst jede Runde ein neues Brett? Der Generator erzeugt mit einem Klick einen ausgewogenen Spielplan für 3 bis 6 Spieler. Rein zufällige Bretter kann er auch. Daran siehst du, wie ungleich die oft sind.",
     openGenerator: "Zum Generator",
+    expansions: "Es geht auch mit den Erweiterungen:",
     own: "Dein Brett liegt schon auf dem Tisch?",
     ownText: "Trag es ein. Du siehst, wie fair es ist, was unausgewogen ist und wo die besten Startplätze liegen.",
     toCheck: "Brett prüfen",
@@ -102,8 +104,9 @@ export default function HomeView({ lang }: { lang: Lang }) {
         <Link href={pathsOf(top)[lang]} className="block rounded-2xl bg-sea p-2 sm:p-4">
           <BoardSvg
             lang={lang}
+            layout={top.layout}
             tiles={top.tiles}
-            harbors={STANDARD_HARBORS}
+            harbors={top.layout.harbors}
             label={`${t.topLabel}. ${describeBoard(top.tiles, lang)}`}
           />
         </Link>
@@ -163,6 +166,16 @@ export default function HomeView({ lang }: { lang: Lang }) {
         <Link href={PATHS.generator[lang]} className="btn btn-secondary mt-4">
           {t.openGenerator}
         </Link>
+        <p className="mt-6 font-semibold">{t.expansions}</p>
+        <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+          {GENERATOR_IDS.filter((id) => id !== "base").map((id) => (
+            <li key={id}>
+              <Link href={generatorPath(id, lang)} className="link">
+                {generatorName(id, lang)}
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="mt-16 rounded-2xl bg-foam p-6 sm:p-8">

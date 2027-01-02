@@ -1,7 +1,6 @@
 import Link from "next/link";
 import BoardSvg from "@/components/BoardSvg";
 import { describeBoard } from "@/lib/catan/board";
-import { STANDARD_HARBORS } from "@/lib/catan/types";
 import { boardTitle, FairBoard, formats, pathsOf } from "@/lib/fairest";
 import type { Lang } from "@/lib/i18n";
 
@@ -12,8 +11,9 @@ export default function BoardCard({ lang, board }: { lang: Lang; board: FairBoar
       <div className="rounded-2xl bg-sea p-2 transition-colors group-hover:bg-seadeep">
         <BoardSvg
           lang={lang}
+          layout={board.layout}
           tiles={board.tiles}
-          harbors={STANDARD_HARBORS}
+          harbors={board.layout.harbors}
           label={`${boardTitle(board, lang)}. ${describeBoard(board.tiles, lang)}`}
         />
       </div>

@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { decodeBoard, encodeBoard } from "./board.ts";
 import { seeded } from "./random.ts";
@@ -7,16 +6,17 @@ import {
   bestStartSpots,
   fairnessScore,
   findFairBoard,
-  makeDefaultTiles,
+  emptyTiles,
   randomizeBoard,
-  setupTest,
   shuffleHarbors,
   TARGET_SCORE,
 } from "./scoring.ts";
-import { HARBOR_SPOTS, NUMBER_COUNTS, RESOURCE_COUNTS, STANDARD_HARBORS as H } from "./types.ts";
+import { BASE, layoutFor } from "./layouts.ts";
 import type { Harbor, PlayerCount, Tile } from "./types.ts";
 
-const empty = makeDefaultTiles();
+const H = BASE.harbors;
+const empty = emptyTiles(BASE);
+const at = (q: number, r: number) => BASE.cells.findIndex((c) => c.q === q && c.r === r);
 const PLAYERS: PlayerCount[] = [3, 4];
 
 function assertLegalBoard(tiles: Tile[]) {
@@ -27,8 +27,8 @@ function assertLegalBoard(tiles: Tile[]) {
     if (t.res === "wueste") assert.equal(t.num, null);
     else num[t.num!] = (num[t.num!] ?? 0) + 1;
   }
-  assert.deepEqual(res, { ...RESOURCE_COUNTS });
-  assert.deepEqual(num, { ...NUMBER_COUNTS });
+  assert.deepEqual(res, { holz: 4, schaf: 4, getreide: 4, lehm: 3, stein: 3, wueste: 1 });
+  assert.deepEqual(num, { 2: 1, 3: 2, 4: 2, 5: 2, 6: 2, 8: 2, 9: 2, 10: 2, 11: 2, 12: 1 });
 }
 
 function redNeighbours(tiles: Tile[]) {
@@ -45,9 +45,9 @@ function redNeighbours(tiles: Tile[]) {
 test("starting spots obey the distance rule", () => {
   const rng = seeded(1);
   for (let i = 0; i < 300; i++) {
-    const board = randomizeBoard(empty, rng);
+    const board = randomizeBoard(BASE, rng);
     for (const players of PLAYERS) {
-      const spots = bestStartSpots(board, shuffleHarbors(H, rng), players);
+      const spots = bestStartSpots(BASE, board, shuffleHarbors(H, rng), players);
       assert.equal(spots.length, players * 2);
       for (const a of spots)
         for (const b of spots) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 60);
@@ -56,7 +56,7 @@ test("starting spots obey the distance rule", () => {
 });
 
 test("setup goes round and back", () => {
-  const spots = bestStartSpots(randomizeBoard(empty, seeded(2)), H, 4);
+  const spots = bestStartSpots(BASE, randomizeBoard(BASE, seeded(2)), H, 4);
   assert.deepEqual(spots.map((s) => s.player), [0, 1, 2, 3, 3, 2, 1, 0]);
 });
 
@@ -66,9 +66,9 @@ test("search always reaches the target with a legal board", () => {
   for (let i = 0; i < 100; i++) {
     for (const players of PLAYERS) {
       const harbors = shuffleHarbors(H, rng);
-      const board = findFairBoard(empty, harbors, players, TARGET_SCORE, rng);
+      const board = findFairBoard(BASE, harbors, players, TARGET_SCORE, rng);
       assertLegalBoard(board);
-      assert.ok(fairnessScore(board, harbors, players).score! >= TARGET_SCORE);
+      assert.ok(fairnessScore(BASE, board, harbors, players).score! >= TARGET_SCORE);
       assert.equal(redNeighbours(board), false);
       seen.add(JSON.stringify(board));
     }
@@ -76,45 +76,27 @@ test("search always reaches the target with a legal board", () => {
   assert.equal(seen.size, 200);
 });
 
-test("search leaves the given board alone", () => {
-  const board = randomizeBoard(empty, seeded(4));
-  const before = JSON.stringify(board);
-  findFairBoard(board, H, 4, TARGET_SCORE, seeded(5));
-  assert.equal(JSON.stringify(board), before);
-});
-
 test("unfinished boards get no score", () => {
-  assert.equal(fairnessScore(empty, H, 4).score, null);
-  const board = randomizeBoard(empty, seeded(6));
-  assert.notEqual(fairnessScore(board, H, 4).score, null);
+  assert.equal(fairnessScore(BASE, empty, H, 4).score, null);
+  const board = randomizeBoard(BASE, seeded(6));
+  assert.notEqual(fairnessScore(BASE, board, H, 4).score, null);
   board.find((t) => t.num !== null)!.num = null;
-  assert.equal(fairnessScore(board, H, 4).score, null);
-  assert.deepEqual(bestStartSpots(empty, H, 4), []);
+  assert.equal(fairnessScore(BASE, board, H, 4).score, null);
+  assert.deepEqual(bestStartSpots(BASE, empty, H, 4), []);
 });
 
-test("harbors sit on the coast and never share a corner", () => {
-  const has = (q: number, r: number) => empty.some((t) => t.q === q && t.r === r);
-  // Neighbouring tile behind each edge, edge 0 facing east, then clockwise.
-  const behind = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]];
-  const corners = new Set<string>();
-  for (const { q, r, edge } of HARBOR_SPOTS) {
-    assert.ok(has(q, r));
-    assert.ok(!has(q + behind[edge][0], r + behind[edge][1]));
-    for (const i of [edge, edge + 1]) {
-      const angle = (Math.PI / 180) * (60 * i - 30);
-      const x = Math.sqrt(3) * (q + r / 2) + Math.cos(angle);
-      const y = 1.5 * r + Math.sin(angle);
-      corners.add(`${x.toFixed(2)},${y.toFixed(2)}`.replaceAll("-0.00", "0.00"));
-    }
-  }
-  assert.equal(corners.size, 18);
-  assert.deepEqual([...H].sort(), ["any", "any", "any", "any", "getreide", "holz", "lehm", "schaf", "stein"]);
+test("harbors lie as in the standard setup of the rulebook", () => {
+  const clockwise = BASE.harborSpots.map(({ cell, edge }, i) => [BASE.cells[cell].q, BASE.cells[cell].r, edge, H[i]]);
+  assert.deepEqual(clockwise, [
+    [0, -2, 4, "any"], [1, -2, 5, "getreide"], [2, -1, 5, "stein"], [2, 0, 0, "any"], [1, 1, 1, "schaf"],
+    [-1, 2, 1, "any"], [-2, 2, 2, "any"], [-2, 1, 3, "lehm"], [-1, -1, 3, "holz"],
+  ]);
 });
 
 test("a 2:1 harbor counts only for its own resource", () => {
   // One producing tile, at the harbor in the top left.
-  const board = empty.map((t) => (t.q === 0 && t.r === -2 ? { ...t, res: "stein" as const, num: 6 } : t));
-  const first = (harbor: Harbor) => bestStartSpots(board, [harbor, ...H.slice(1)], 4)[0];
+  const board = empty.map((t, i) => (i === at(0, -2) ? { ...t, res: "stein" as const, num: 6 } : t));
+  const first = (harbor: Harbor) => bestStartSpots(BASE, board, [harbor, ...H.slice(1)], 4)[0];
   const base = first("holz").score;
   assert.ok(Math.abs(first("any").score - base - 1.5) < 0.011);
   assert.ok(Math.abs(first("stein").score - base - 2.5) < 0.011);
@@ -124,35 +106,21 @@ test("a 2:1 harbor counts only for its own resource", () => {
 test("board codes survive the round trip", () => {
   const rng = seeded(7);
   for (let i = 0; i < 100; i++) {
-    const board = randomizeBoard(empty, rng);
+    const board = randomizeBoard(BASE, rng);
     const harbors = shuffleHarbors(H, rng);
-    assert.deepEqual(decodeBoard(encodeBoard(board, harbors)), { tiles: board, harbors });
+    assert.deepEqual(decodeBoard(BASE, encodeBoard(BASE, board, harbors)), { tiles: board, harbors });
   }
-  assert.deepEqual(decodeBoard(encodeBoard(empty, H)), { tiles: empty, harbors: H });
-  const good = encodeBoard(randomizeBoard(empty, rng), H);
+  assert.deepEqual(decodeBoard(BASE, encodeBoard(BASE, empty, H)), { tiles: empty, harbors: H });
+  const good = encodeBoard(BASE, randomizeBoard(BASE, rng), H);
   for (const bad of [null, "", "x", good.slice(2), good + "a", good.replace(/\d+/, "7"), good.replace("~a", "~w")]) {
-    assert.equal(decodeBoard(bad), null, String(bad));
+    assert.equal(decodeBoard(BASE, bad), null, String(bad));
   }
 });
 
-test("published boards are legal and their numbers are current", () => {
-  const data = JSON.parse(readFileSync(new URL("../../data/fairest-boards.json", import.meta.url), "utf8"));
-  assert.deepEqual(data.lists.map((l: { players: number }) => l.players), [4, 3]);
-  for (const list of data.lists) {
-    assert.equal(list.boards.length, 10);
-    let last = 0;
-    for (const b of list.boards) {
-      const tiles: Tile[] = empty.map((t, i) => ({ ...t, res: b.tiles[i][0], num: b.tiles[i][1] }));
-      assertLegalBoard(tiles);
-      assert.equal(redNeighbours(tiles), false);
-      assert.equal(fairnessScore(tiles, H, list.players).score, b.score);
-      assert.ok(b.score >= data.minScore);
-      const result = setupTest(tiles, H, list.players);
-      assert.equal(result.setups, 3 ** (2 * list.players));
-      assert.equal(Number(result.averageGap.toFixed(2)), b.averageGap);
-      assert.equal(Number(result.lopsided.toFixed(3)), b.lopsided);
-      assert.ok(b.averageGap >= last);
-      last = b.averageGap;
-    }
-  }
+test("links from before the expansions still work", () => {
+  const code = "o10-s2-w9-g12-b6-s4-b10-g9-w11-d-w3-o8-w8-o3-g4-s5-b5-g6-s11~agoabaasw";
+  const board = decodeBoard(layoutFor("base", 4), code);
+  assert.ok(board);
+  assert.equal(board.tiles[9].res, "wueste");
+  assert.deepEqual(board.harbors, ["any", "getreide", "stein", "any", "lehm", "any", "any", "schaf", "holz"]);
 });

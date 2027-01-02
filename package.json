@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "boards": "node scripts/find-fairest-boards.ts",
-    "test": "node --test src/lib/catan/scoring.test.ts"
+    "test": "node --test src/lib/catan/*.test.ts"
   },
   "dependencies": {
     "next": "16.1.6",

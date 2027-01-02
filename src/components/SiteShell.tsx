@@ -19,7 +19,7 @@ const TEXT = {
     notice: "Legal notice",
     privacy: "Privacy",
     footer:
-      "An independent fan project for the base game with 3 or 4 players. Not affiliated with or endorsed by CATAN GmbH. CATAN is a trademark of its owner.",
+      "An independent fan project. Not affiliated with or endorsed by CATAN GmbH. CATAN is a trademark of its owner.",
   },
   de: {
     menu: "Hauptmenü",
@@ -31,7 +31,7 @@ const TEXT = {
     notice: "Impressum",
     privacy: "Datenschutz",
     footer:
-      "Unabhängiges Fanprojekt zum Basisspiel für 3 oder 4 Spieler, ohne Verbindung zur CATAN GmbH. CATAN ist eine Marke ihres Inhabers.",
+      "Unabhängiges Fanprojekt ohne Verbindung zur CATAN GmbH. CATAN ist eine Marke ihres Inhabers.",
   },
 };
 
